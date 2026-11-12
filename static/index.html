@@ -380,6 +380,17 @@ input:focus{
 .batch-actions{justify-content:flex-start;margin-top:12px}
 .batch-actions [hidden]{display:none}
 .batch-actions .btn{min-width:0;min-height:40px;font-size:12px}
+.batch-results[hidden]{display:none}
+.batch-results{margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.018)}
+.batch-results-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.batch-results-heading strong{font-size:12px}
+.batch-results-heading span{font-size:10px;color:var(--muted)}
+.batch-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:10px}
+.batch-stat{min-width:0;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2)}
+.batch-stat span{display:block;color:var(--muted);font-size:9px;line-height:1.3}
+.batch-stat strong{display:block;margin-top:4px;color:var(--accent);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.results-wrap{max-height:300px;margin:0}
+.results-wrap thead{position:sticky;top:0;z-index:1}
 
 /* Operations-console visual refresh */
 :root{--bg:#08151b;--panel:#10232b;--panel-2:#162e37;--line:rgba(159,192,197,.14);--text:#edf5f4;--muted:#9aafb2;--accent:#65ddc8;--accent-2:#eebf73}
@@ -453,6 +464,7 @@ input:focus{background:rgba(4,15,19,.66)}
 :root:not([data-theme="dark"]) .table-wrap th{color:#597176;background:#f4f8f7}
 :root:not([data-theme="dark"]) .chart-wrap h3:after{border-color:rgba(8,127,114,.18)}
 :root:not([data-theme="dark"]) .comparison-heading span,:root:not([data-theme="dark"]) .metric strong{color:#087f72}
+:root:not([data-theme="dark"]) .batch-results{background:#f7faf9}
 :root:not([data-theme="dark"]) ::selection{background:rgba(8,127,114,.2);color:#102a2b}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#08151b;--panel:#10232b;--panel-2:#162e37;--line:rgba(159,192,197,.14);--text:#edf5f4;--muted:#9aafb2;--accent:#65ddc8;--accent-2:#eebf73;--chart-text:#91aab2;--chart-grid:rgba(145,170,176,.12)}
 :root[data-theme="dark"] .chart-wrap h3:after{color:var(--accent)}
@@ -529,6 +541,7 @@ input:focus{background:rgba(4,15,19,.66)}
   .upload-row{align-items:stretch;flex-direction:column}
   .file-picker{width:100%}
   .template-btn{width:100%}
+  .batch-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 
   .chart-area{
     height:240px;
@@ -654,6 +667,16 @@ input:focus{background:rgba(4,15,19,.66)}
               <thead><tr><th>Row</th><th>Depth</th><th>Hook load</th><th>Gas</th><th>Date / time</th></tr></thead>
               <tbody id="batchPreviewRows"></tbody>
             </table>
+          </div>
+          <div class="batch-results" id="batchResultsPanel" hidden>
+            <div class="batch-results-heading"><strong>Prediction results</strong><span id="batchResultsCount"></span></div>
+            <div class="batch-stats" id="batchStats"></div>
+            <div class="table-wrap results-wrap">
+              <table>
+                <thead><tr><th>Row</th><th>Depth</th><th>ROP Average</th><th>ROP Cut Unit</th><th>ROP Fast</th></tr></thead>
+                <tbody id="batchResultRows"></tbody>
+              </table>
+            </div>
           </div>
           <div class="batch-actions">
             <button class="btn" id="runBatchBtn" type="button" disabled>Run batch</button>
@@ -1194,6 +1217,42 @@ function downloadCSV(filename, rows){
 let batchRows = [];
 let batchResults = [];
 
+function renderBatchResults(){
+  const outputFields = ["ROP_Average", "ROP_Cut_Unit", "ROP_Fast"];
+  const summary = document.getElementById("batchStats");
+  const resultBody = document.getElementById("batchResultRows");
+  summary.replaceChildren();
+  resultBody.replaceChildren();
+
+  const meanStats = outputFields.map((field, index) => {
+    const mean = batchResults.reduce((total, row) => total + row[field], 0) / batchResults.length;
+    return [["Mean ROP Average", "Mean ROP Cut Unit", "Mean ROP Fast"][index], formatNumber(mean)];
+  });
+  const stats = [["Rows predicted", String(batchResults.length)], ...meanStats];
+  for(const [label, value] of stats){
+    const card = document.createElement("div");
+    card.className = "batch-stat";
+    const heading = document.createElement("span");
+    heading.textContent = label;
+    const metric = document.createElement("strong");
+    metric.textContent = value;
+    card.append(heading, metric);
+    summary.appendChild(card);
+  }
+
+  batchResults.forEach((row, index) => {
+    const tr = document.createElement("tr");
+    [index + 1, formatNumber(row.depth_of_cut), ...outputFields.map(field => formatNumber(row[field]))].forEach(value => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+    resultBody.appendChild(tr);
+  });
+  document.getElementById("batchResultsCount").textContent = `${batchResults.length} rows · all shown`;
+  document.getElementById("batchResultsPanel").hidden = batchResults.length === 0;
+}
+
 document.getElementById("templateBtn").addEventListener("click", () => {
   const now = Date.now();
   downloadCSV("rop-batch-template.csv", [
@@ -1206,8 +1265,10 @@ document.getElementById("batchFile").addEventListener("change", async event => {
   const file = event.target.files?.[0];
   batchRows = [];
   batchResults = [];
+  previewBatchRows([]);
   document.getElementById("runBatchBtn").disabled = true;
   document.getElementById("downloadBatchBtn").hidden = true;
+  document.getElementById("batchResultsPanel").hidden = true;
   document.getElementById("batchFileLabel").textContent = file?.name || "Choose a CSV file";
   if(!file) return;
   if(file.size > 2 * 1024 * 1024){
@@ -1242,9 +1303,16 @@ document.getElementById("runBatchBtn").addEventListener("click", async () => {
     });
     const data = await response.json().catch(() => ({detail:"The service returned an unreadable response."}));
     if(!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Batch prediction failed. Check the input file and try again.");
+    if(!Array.isArray(data) || data.length !== batchRows.length){
+      throw new Error("The service returned an unexpected number of predictions. Please retry the batch.");
+    }
+    if(data.some(result => !result || ["ROP_Average", "ROP_Cut_Unit", "ROP_Fast"].some(field => !Number.isFinite(result[field])))){
+      throw new Error("The service returned incomplete prediction results. Please retry the batch.");
+    }
     batchResults = batchRows.map((input, index) => ({...input, ...data[index]}));
+    renderBatchResults();
     document.getElementById("downloadBatchBtn").hidden = false;
-    setMessage("batchMessage", `${batchResults.length} predictions complete. Download the results below.`);
+    setMessage("batchMessage", `${batchResults.length} predictions complete. Review the summary or download the full results.`);
     loadHistory();
   }catch(error){
     setMessage("batchMessage", error.message, true);
