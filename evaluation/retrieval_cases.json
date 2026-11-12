@@ -22,5 +22,29 @@
   {
     "question": "Can changing rotary speed always improve drilling speed?",
     "expected_sources": ["rop-basics.md"]
+  },
+  {
+    "question": "What does ad_rop_sp mean in the model inputs?",
+    "expected_sources": ["model-inputs.md"]
+  },
+  {
+    "question": "What unit is datetime sent in?",
+    "expected_sources": ["model-inputs.md"]
+  },
+  {
+    "question": "Is wc_bit_weight the same as WOB?",
+    "expected_sources": ["model-inputs.md", "drilling-signals.md"]
+  },
+  {
+    "question": "Can changing RPM improve ROP?",
+    "expected_sources": ["rop-basics.md"]
+  },
+  {
+    "question": "Does mud carry cuttings out of the hole?",
+    "expected_sources": ["drilling-signals.md"]
+  },
+  {
+    "question": "Which unit is hookload measured in?",
+    "expected_sources": ["model-inputs.md"]
   }
 ]

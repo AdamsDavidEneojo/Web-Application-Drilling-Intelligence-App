@@ -1,19 +1,209 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drilling Copilot | Axelrod</title>
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("axelrod-theme")==="dark"?"dark":"light"}catch{document.documentElement.dataset.theme="light"}</script>
 <style>
-:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#e9f0ed;background:#101917}*{box-sizing:border-box}body{margin:0}.shell{width:min(900px,calc(100% - 32px));margin:44px auto}a{color:#83d7b2}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.tag{color:#83d7b2;font-size:12px;letter-spacing:.14em;font-weight:700}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.04em;margin:8px 0}p{line-height:1.65;color:#a9b8b2}.panel{background:#17211e;border:1px solid #30413b;border-radius:16px;padding:22px;margin-top:16px}label{display:block;font-weight:700;margin-bottom:10px}textarea{width:100%;min-height:110px;border-radius:10px;border:1px solid #40564e;background:#111a17;color:#edf5f1;padding:14px;font:inherit;resize:vertical}button{border:0;border-radius:9px;background:#73d3a9;color:#12251c;padding:12px 16px;font:inherit;font-weight:750;cursor:pointer}button:disabled{opacity:.6}.actions,.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}.muted{font-size:13px;color:#9bada6}.result h2{margin:0}.badge{border-radius:99px;background:#233a30;color:#91e2bb;padding:5px 10px;font-size:12px}.answer{white-space:pre-wrap;line-height:1.7;margin-top:16px}.source{border:1px solid #30413b;border-radius:10px;padding:13px;margin-top:10px}.source strong{color:#83d7b2;font-size:13px}.source p{margin:8px 0 0;font-size:14px}.warning{font-size:12px;color:#9bada6;margin-top:20px}
+:root{color-scheme:light;--page:#f3f7f6;--surface:#fff;--surface-2:#f6faf9;--line:#dfe9e7;--ink:#142a30;--muted:#687d82;--accent:#087f72;--accent-soft:rgba(8,127,114,.08);--shadow:0 14px 40px rgba(37,72,72,.07)}
+:root[data-theme="dark"]{color-scheme:dark;--page:#08151b;--surface:#10232b;--surface-2:#162e37;--line:rgba(159,192,197,.14);--ink:#edf5f4;--muted:#9aafb2;--accent:#65ddc8;--accent-soft:rgba(101,221,200,.09);--shadow:0 14px 40px rgba(0,0,0,.2)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 80% 0%,var(--accent-soft),transparent 36rem),var(--page)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}button,textarea,select{font:inherit}.shell{width:min(980px,calc(100% - 36px));margin:0 auto;padding:28px 0 56px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:34px}.brand{display:flex;align-items:center;gap:12px}.brand img{width:46px;height:46px}.brand-name{font-weight:800;letter-spacing:-.03em}.brand-sub{margin-top:2px;color:var(--muted);font-size:11px}.top-actions{display:flex;align-items:center;gap:9px}.tag{font-size:10px;letter-spacing:.14em;font-weight:800;color:var(--accent)}
+h1{margin:8px 0;font-size:clamp(30px,5vw,46px);letter-spacing:-.05em;line-height:1.08}.intro{max-width:670px;margin:0;color:var(--muted);line-height:1.65;font-size:14px}
+.btn{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--surface);font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;transition:transform .16s,border-color .16s}.btn:hover{transform:translateY(-1px);border-color:var(--accent)}.btn.primary{color:#fff;background:var(--accent);border-color:var(--accent)}:root[data-theme="dark"] .btn.primary{color:#06201b}.btn:disabled{opacity:.55;cursor:wait;transform:none}
+.panel{padding:22px;border:1px solid var(--line);border-radius:17px;background:var(--surface);box-shadow:var(--shadow)}.prompt-panel{margin-top:22px}.label-row{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}label{font-size:13px;font-weight:750}textarea{width:100%;min-height:116px;padding:14px 15px;border:1px solid var(--line);border-radius:12px;resize:vertical;color:var(--ink);background:var(--surface-2);line-height:1.55;outline:0}textarea:focus,select:focus-visible,button:focus-visible{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 28%,transparent);outline-offset:2px}
+.suggestions{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}.suggestion{padding:7px 10px;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:var(--surface-2);font-size:11px;cursor:pointer}.suggestion:hover{color:var(--accent);border-color:var(--accent)}.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.status-dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}.status.error{color:#bd4b4b}.status.error .status-dot{background:#d9534f}.submit-row{display:flex;align-items:center;gap:9px}select{min-height:40px;padding:0 9px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--surface)}
+.note{margin:12px 2px 0;color:var(--muted);font-size:11px;line-height:1.55}.result[hidden],.history[hidden]{display:none}.result{margin-top:18px}.result-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.result-head h2{margin:0;font-size:18px;letter-spacing:-.02em}.badge{padding:6px 9px;border:1px solid var(--line);border-radius:99px;color:var(--accent);background:var(--accent-soft);font-size:10px;font-weight:800}.answer{margin-top:16px;white-space:pre-wrap;line-height:1.75;font-size:14px}.sources-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 9px}.sources-head h3,.history h3{margin:0;font-size:13px}.sources-head span{color:var(--muted);font-size:10px}.sources{display:grid;grid-template-columns:1fr 1fr;gap:9px}.source{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.source-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.source-title{font-size:11px;font-weight:750}.score{color:var(--accent);font-size:10px;font-variant-numeric:tabular-nums}.score-track{height:4px;margin-top:8px;border-radius:9px;background:var(--line);overflow:hidden}.score-fill{height:100%;border-radius:9px;background:var(--accent)}.source p{margin:9px 0 0;color:var(--muted);font-size:12px;line-height:1.55}.history{margin-top:18px}.history h3{margin-bottom:9px}.exchange{padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface);margin-top:8px}.exchange .question{font-size:12px;font-weight:750}.exchange .response{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.55;white-space:pre-wrap}.warning{margin:18px 2px 0;color:var(--muted);font-size:11px;line-height:1.6}.warning strong{color:var(--ink)}
+@media(max-width:640px){.shell{width:min(100% - 24px,980px);padding-top:17px}.top{align-items:flex-start;margin-bottom:27px}.brand img{width:38px;height:38px}.top-actions{flex-direction:column-reverse;align-items:flex-end;gap:6px}.top-actions .btn{min-height:34px;padding:0 9px;font-size:10px}.panel{padding:16px;border-radius:14px}.controls{align-items:stretch;flex-direction:column}.submit-row{justify-content:space-between}.sources{grid-template-columns:1fr}.label-row{align-items:flex-start;flex-direction:column;gap:5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
-<body><main class="shell">
-<div class="top"><div><div class="tag">AXELROD · DRILLING INTELLIGENCE</div><h1>Knowledge Copilot</h1><p>Ask about drilling concepts in the local reference notes. Relevant excerpts are shown with every answer.</p></div><a href="/app">← ROP dashboard</a></div>
-<section class="panel"><form id="form"><label for="question">Your question</label><textarea id="question" minlength="3" maxlength="2000" placeholder="What factors can affect rate of penetration?" required></textarea><div class="actions"><span class="muted" id="status">Loading copilot status…</span><button id="submit" type="submit">Ask copilot →</button></div></form></section>
-<section id="result" class="panel result" hidden aria-live="polite"><div class="heading"><h2>Answer</h2><span id="mode" class="badge"></span></div><div id="answer" class="answer"></div><h3>Retrieved references</h3><div id="sources"></div></section>
-<p class="warning">Educational demo only. Retrieved notes may be incomplete. Do not use this copilot for operational drilling or safety decisions. <a href="/docs">API docs</a></p>
-</main><script>
-const $=s=>document.querySelector(s);const form=$('#form'),button=$('#submit'),status=$('#status'),result=$('#result');
-fetch('/copilot/status').then(r=>r.json()).then(s=>{status.textContent=`${s.documents_indexed} reference documents · ${s.llm_enabled?'AI answers enabled':'local search mode'}`}).catch(()=>{status.textContent='Copilot status unavailable'});
-form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;status.textContent='Searching references…';result.hidden=true;try{const r=await fetch('/copilot/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:$('#question').value})});const d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');$('#answer').textContent=d.answer;$('#mode').textContent=d.mode;const box=$('#sources');box.replaceChildren();for(const item of d.sources){const card=document.createElement('article');card.className='source';const title=document.createElement('strong');title.textContent=`${item.name} · relevance ${item.score}`;const excerpt=document.createElement('p');excerpt.textContent=item.excerpt;card.append(title,excerpt);box.append(card)}if(!d.sources.length)box.textContent='No matching references.';result.hidden=false;status.textContent='Done'}catch(error){status.textContent=error.message}finally{button.disabled=false}});
-</script></body></html>
+<body>
+<main class="shell">
+  <header class="top">
+    <div class="brand"><img src="/static/logo.svg" alt=""><div><div class="brand-name">Axelrod</div><div class="brand-sub">Drilling Intelligence</div></div></div>
+    <div class="top-actions"><button class="btn" id="themeToggle" type="button" aria-pressed="false"><span id="themeIcon" aria-hidden="true">☾</span><span id="themeText">Dark mode</span></button><a class="btn" href="/app">← Predictor</a></div>
+  </header>
+
+  <div class="tag">REFERENCE-GROUNDED ASSISTANT</div>
+  <h1>Knowledge Copilot</h1>
+  <p class="intro">Ask about rate of penetration, drilling signals, or the inputs used by this app. Answers include the local reference sections they came from.</p>
+
+  <section class="panel prompt-panel">
+    <form id="form">
+      <div class="label-row"><label for="question">What would you like to understand?</label><span class="muted" id="questionCount" style="color:var(--muted);font-size:11px">0 / 2,000</span></div>
+      <textarea id="question" minlength="3" maxlength="2000" placeholder="For example: How does WOB relate to ROP?" required></textarea>
+      <div class="suggestions" aria-label="Suggested questions">
+        <button type="button" class="suggestion" data-question="What factors can affect rate of penetration?">ROP factors</button>
+        <button type="button" class="suggestion" data-question="What does weight on bit mean?">Weight on bit</button>
+        <button type="button" class="suggestion" data-question="What does ad_rop_sp mean in the model inputs?">Model inputs</button>
+        <button type="button" class="suggestion" data-question="Is ROP enough to assess well safety?">Safety context</button>
+      </div>
+      <div class="controls">
+        <span class="status" id="status" role="status" aria-live="polite"><span class="status-dot"></span><span>Checking local references…</span></span>
+        <div class="submit-row"><label for="topK" style="font-size:11px;color:var(--muted)">Sources</label><select id="topK" aria-label="Number of references"><option value="3">3</option><option value="4" selected>4</option><option value="6">6</option></select><button class="btn primary" id="submit" type="submit">Ask copilot <span aria-hidden="true">→</span></button></div>
+      </div>
+      <p class="note">Local reference search works without an API key. When generated answers are enabled, the Copilot uses the retrieved excerpts and includes source citations. Follow-up questions use recent conversation context.</p>
+    </form>
+  </section>
+
+  <section id="result" class="panel result" hidden aria-live="polite">
+    <div class="result-head"><h2>Answer</h2><span id="mode" class="badge"></span></div>
+    <div id="answer" class="answer"></div>
+    <div class="sources-head"><h3>Retrieved references</h3><span id="sourceCount"></span></div>
+    <div id="sources" class="sources"></div>
+  </section>
+
+  <section id="history" class="history" hidden>
+    <div class="label-row"><h3>Earlier in this conversation</h3><button class="btn" id="clearHistory" type="button">Clear chat</button></div>
+    <div id="historyItems"></div>
+  </section>
+
+  <p class="warning"><strong>Educational reference tool.</strong> Notes may be incomplete. Do not use Copilot responses for operational drilling, well-control, or safety decisions. Follow the approved well program and consult qualified personnel.</p>
+</main>
+<script>
+const $ = selector => document.querySelector(selector);
+const form = $("#form");
+const button = $("#submit");
+const status = $("#status");
+const result = $("#result");
+const exchangeHistory = [];
+
+function setStatus(message, isError=false){
+  status.classList.toggle("error", isError);
+  status.lastElementChild.textContent = message;
+}
+
+function applyTheme(theme){
+  const selected = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = selected;
+  const dark = selected === "dark";
+  $("#themeToggle").setAttribute("aria-pressed", String(dark));
+  $("#themeToggle").setAttribute("aria-label", `Switch to ${dark ? "light" : "dark"} mode`);
+  $("#themeIcon").textContent = dark ? "☀" : "☾";
+  $("#themeText").textContent = dark ? "Light mode" : "Dark mode";
+  try{localStorage.setItem("axelrod-theme", selected)}catch{}
+}
+
+function renderSources(sources){
+  const box = $("#sources");
+  box.replaceChildren();
+  $("#sourceCount").textContent = `${sources.length} source${sources.length === 1 ? "" : "s"}`;
+  if(!sources.length){
+    const empty = document.createElement("p");
+    empty.className = "note";
+    empty.textContent = "No matching references were found.";
+    box.appendChild(empty);
+    return;
+  }
+  for(const item of sources){
+    const card = document.createElement("article");
+    card.className = "source";
+    const heading = document.createElement("div");
+    heading.className = "source-head";
+    const title = document.createElement("span");
+    title.className = "source-title";
+    title.textContent = `${item.name} · ${item.section}`;
+    const score = document.createElement("span");
+    score.className = "score";
+    score.textContent = `Match score ${Number(item.score).toFixed(2)}`;
+    heading.append(title, score);
+    const track = document.createElement("div");
+    track.className = "score-track";
+    const fill = document.createElement("div");
+    fill.className = "score-fill";
+    fill.style.width = `${Math.max(0, Math.min(100, item.score * 100))}%`;
+    track.appendChild(fill);
+    const excerpt = document.createElement("p");
+    excerpt.textContent = item.excerpt;
+    card.append(heading, track, excerpt);
+    box.appendChild(card);
+  }
+}
+
+function renderHistory(){
+  const prior = exchangeHistory.slice(0, -1).slice(-4);
+  const section = $("#history");
+  const list = $("#historyItems");
+  list.replaceChildren();
+  section.hidden = prior.length === 0;
+  for(const exchange of prior){
+    const card = document.createElement("article");
+    card.className = "exchange";
+    const question = document.createElement("div");
+    question.className = "question";
+    question.textContent = `You asked: ${exchange.question}`;
+    const answer = document.createElement("div");
+    answer.className = "response";
+    answer.textContent = exchange.answer;
+    card.append(question, answer);
+    list.appendChild(card);
+  }
+}
+
+fetch("/copilot/status", {cache:"no-store"}).then(response => {
+  if(!response.ok) throw new Error("Status unavailable");
+  return response.json();
+}).then(info => {
+  setStatus(`${info.sections_indexed} local reference sections · ${info.llm_enabled ? "grounded answers enabled" : "local retrieval mode"}`);
+}).catch(() => setStatus("Copilot status unavailable", true));
+
+$("#question").addEventListener("input", event => {
+  $("#questionCount").textContent = `${event.target.value.length.toLocaleString()} / 2,000`;
+});
+
+document.querySelectorAll(".suggestion").forEach(chip => chip.addEventListener("click", () => {
+  $("#question").value = chip.dataset.question;
+  $("#question").dispatchEvent(new Event("input"));
+  $("#question").focus();
+}));
+
+$("#themeToggle").addEventListener("click", () => {
+  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+
+$("#clearHistory").addEventListener("click", () => {
+  exchangeHistory.length = 0;
+  $("#history").hidden = true;
+});
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const question = $("#question").value.trim();
+  const history = exchangeHistory.slice(-4).flatMap(exchange => [
+    {role:"user", content:exchange.question},
+    {role:"assistant", content:exchange.answer.slice(0, 2000)},
+  ]);
+  button.disabled = true;
+  button.textContent = "Searching…";
+  setStatus("Searching references and preparing an answer…");
+  try{
+    const response = await fetch("/copilot/ask", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({question, top_k:Number($("#topK").value), history}),
+    });
+    const data = await response.json().catch(() => ({detail:"The service returned an unreadable response."}));
+    if(!response.ok) throw new Error(data.detail || "The Copilot request failed.");
+    $("#answer").textContent = data.answer;
+    $("#mode").textContent = data.mode === "rag" ? "Grounded AI answer" : "Local references";
+    renderSources(data.sources || []);
+    exchangeHistory.push({question, answer:data.answer});
+    renderHistory();
+    result.hidden = false;
+    setStatus("Answer ready");
+  }catch(error){
+    setStatus(error.message, true);
+  }finally{
+    button.disabled = false;
+    button.innerHTML = 'Ask copilot <span aria-hidden="true">→</span>';
+  }
+});
+
+applyTheme(document.documentElement.dataset.theme);
+</script>
+</body>
+</html>

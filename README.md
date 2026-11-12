@@ -407,9 +407,9 @@ For issues, questions, or contributions:
 
 ## Drilling Knowledge Copilot
 
-The dashboard now includes a Knowledge Copilot at `/copilot`. It searches local Markdown references in `knowledge/` and returns source excerpts. Add `.md` files to that folder and restart the app to index them. Search runs locally with TF-IDF and does not require an API key.
+The dashboard now includes a Knowledge Copilot at `/copilot`. It indexes local Markdown by section and combines word/phrase search, character-level matching, and common drilling-term aliases to retrieve relevant passages. It can resolve short follow-up questions using the current browser-session conversation and returns section-level source excerpts. Add `.md` files to `knowledge/` and restart the app to index them. Retrieval works locally without an API key.
 
-To enable generated answers, set `OPENAI_API_KEY` in the environment and optionally set `OPENAI_MODEL` (defaults to `gpt-4o-mini`). The copilot retrieves local source excerpts first, then asks the configured model to answer using those excerpts and cite filenames. The API endpoints are `POST /copilot/ask` and `GET /copilot/status`.
+To enable generated answers, set `OPENAI_API_KEY` in the environment and optionally set `OPENAI_MODEL` (defaults to `gpt-4o-mini`). The copilot retrieves local source excerpts first, then asks the configured model to answer from those excerpts with filename and section citations. The model is instructed not to invent unsupported units, thresholds, or operating guidance. The API endpoints are `POST /copilot/ask` and `GET /copilot/status`.
 
 This is an educational feature; do not use it for operational drilling or safety decisions.
 
