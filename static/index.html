@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Axelrod Dashboard</title>
-<link rel="icon" href="/static/logo.jpg">
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("axelrod-theme")==="dark"?"dark":"light"}catch{document.documentElement.dataset.theme="light"}</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -22,6 +22,7 @@
 }
 
 *{box-sizing:border-box}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 
 body{
   margin:0;
@@ -103,6 +104,10 @@ button,input{
   color:var(--muted);
   font-size:14px;
 }
+.nav-item[href]{color:var(--muted);text-decoration:none;transition:color .18s,border-color .18s,background .18s}
+.nav-item[href]:hover{color:var(--text);border-color:rgba(101,221,200,.2);background:rgba(101,221,200,.05)}
+.nav-item[href].active{color:var(--text);border-color:rgba(101,221,200,.24);background:rgba(101,221,200,.07);box-shadow:inset 2px 0 var(--accent)}
+.nav-item.model-nav{color:var(--text);border-color:rgba(101,221,200,.16);background:linear-gradient(90deg,rgba(101,221,200,.09),rgba(101,221,200,.015))}
 
 .status{
   display:inline-flex;
@@ -399,8 +404,8 @@ body{background-color:var(--bg);background-image:linear-gradient(rgba(127,169,17
 .brand{gap:12px;margin-bottom:34px}
 .mark{height:92px;border-color:rgba(101,221,200,.18);background:radial-gradient(ellipse at 50% 0%,rgba(101,221,200,.12),transparent 70%),#0c1b21;box-shadow:inset 0 1px rgba(255,255,255,.05),0 12px 32px rgba(0,0,0,.2)}
 .brand h1{font-size:20px;letter-spacing:-.03em}
+.mark img{width:68px;height:68px;object-fit:contain}
 .nav-item{min-height:47px;padding:11px 12px;background:rgba(255,255,255,.018);border-color:rgba(255,255,255,.035);border-radius:11px}
-.nav-item:nth-of-type(2){color:var(--text);border-color:rgba(101,221,200,.16);background:linear-gradient(90deg,rgba(101,221,200,.09),rgba(101,221,200,.015))}
 .status-note{margin:7px 0 19px;padding:0 12px;color:#91a6aa}
 .main{padding-top:38px;padding-bottom:56px}
 .topbar{align-items:center;margin-bottom:25px;padding:0 0 22px;border-bottom:1px solid var(--line)}
@@ -445,7 +450,10 @@ input:focus{background:rgba(4,15,19,.66)}
 :root:not([data-theme="dark"]) .sidebar{background:rgba(255,255,255,.88);border-color:#dfe9e7;box-shadow:8px 0 30px rgba(35,69,70,.035)}
 :root:not([data-theme="dark"]) .mark{background:radial-gradient(ellipse at 50% 0%,rgba(8,127,114,.10),transparent 70%),#f4f9f7;border-color:#dfebe7;box-shadow:inset 0 1px #fff,0 12px 32px rgba(31,73,70,.08)}
 :root:not([data-theme="dark"]) .nav-item{color:#63777b;background:#f7faf9;border-color:#e8efed}
-:root:not([data-theme="dark"]) .nav-item:nth-of-type(2){color:#126c62;border-color:rgba(8,127,114,.15);background:linear-gradient(90deg,rgba(8,127,114,.09),rgba(8,127,114,.025))}
+:root:not([data-theme="dark"]) .nav-item[href]{color:#63777b}
+:root:not([data-theme="dark"]) .nav-item[href]:hover{color:#126c62;border-color:rgba(8,127,114,.2);background:rgba(8,127,114,.04)}
+:root:not([data-theme="dark"]) .nav-item[href].active{color:#126c62;border-color:rgba(8,127,114,.22);background:rgba(8,127,114,.06);box-shadow:inset 2px 0 var(--accent)}
+:root:not([data-theme="dark"]) .nav-item.model-nav{color:#126c62;border-color:rgba(8,127,114,.15);background:linear-gradient(90deg,rgba(8,127,114,.09),rgba(8,127,114,.025))}
 :root:not([data-theme="dark"]) .status-note,:root:not([data-theme="dark"]) .topbar p{color:#60757a}
 :root:not([data-theme="dark"]) .btn{color:#fff;background:#087f72;box-shadow:0 7px 19px rgba(8,127,114,.16)}
 :root:not([data-theme="dark"]) .btn:hover:not(:disabled){box-shadow:0 11px 24px rgba(8,127,114,.22)}
@@ -504,6 +512,7 @@ input:focus{background:rgba(4,15,19,.66)}
 
   .brand{grid-template-columns:72px 1fr;align-items:center;margin-bottom:16px}
   .mark{height:64px;border-radius:14px}
+  .mark img{width:52px;height:52px}
   .nav-item{display:inline-flex;margin-right:8px;padding:9px 11px}
   .status-note{padding:5px 2px 0}
 
@@ -557,25 +566,33 @@ input:focus{background:rgba(4,15,19,.66)}
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <div class="mark"><img src="/static/logo.jpg" alt="Axelrod logo"></div>
+      <div class="mark"><img src="/static/logo.svg" alt="Axelrod drilling mark"></div>
       <div>
         <h1>Axelrod</h1>
         <span>Drilling intelligence</span>
       </div>
     </div>
-    <div class="nav-item">
+    <div class="nav-item model-nav">
       <span>Model</span>
       <span class="status" id="statusBadge"><span class="dot loading" id="statusDot"></span><span id="modelStatus">Checking</span></span>
     </div>
     <div class="status-note" id="modelStatusMessage" aria-live="polite">Checking prediction model…</div>
-    <div class="nav-item">
+    <a class="nav-item" href="#predictForm">
       <span>Inputs</span>
       <span>8 drilling signals</span>
-    </div>
-    <div class="nav-item">
+    </a>
+    <a class="nav-item" href="#chartPanel">
       <span>Outputs</span>
       <span>3 ROP metrics</span>
-    </div>
+    </a>
+    <a class="nav-item" href="#batchPanel">
+      <span>Batch</span>
+      <span>CSV predictions</span>
+    </a>
+    <a class="nav-item" href="#recentHistory">
+      <span>History</span>
+      <span>Recent runs</span>
+    </a>
   </aside>
 
   <main class="main">
@@ -644,7 +661,7 @@ input:focus{background:rgba(4,15,19,.66)}
           <div class="comparison-summary" id="comparisonSummary" hidden></div>
         </form>
 
-        <section class="panel batch-panel" aria-labelledby="batchHeading">
+        <section class="panel batch-panel" id="batchPanel" aria-labelledby="batchHeading">
           <div class="batch-heading">
             <div>
               <span class="eyebrow">BULK WORKFLOW</span>
@@ -692,7 +709,7 @@ input:focus{background:rgba(4,15,19,.66)}
           <div class="metric"><span>ROP Fast</span><strong id="fast">--</strong></div>
         </div>
 
-        <section class="panel chart-wrap">
+        <section class="panel chart-wrap" id="chartPanel">
           <h3>Predicted vs Actual</h3>
           <div class="chart-area">
             <canvas id="chart"></canvas>
@@ -700,7 +717,7 @@ input:focus{background:rgba(4,15,19,.66)}
           </div>
         </section>
 
-        <section class="panel" style="margin-top:18px">
+        <section class="panel" id="recentHistory" style="margin-top:18px">
           <div class="button-row" style="justify-content:space-between">
             <div><h3>Recent Predictions</h3><div class="panel-copy" id="historyCount" style="margin:4px 0 0">Saved on this session</div></div>
             <button class="btn secondary" id="exportHistoryBtn" type="button">Export CSV</button>
@@ -1435,6 +1452,23 @@ document.getElementById("resultsBtn").addEventListener("click", () => {
 document.getElementById("exportHistoryBtn").addEventListener("click", () => {
   window.location.href = "/history.csv";
 });
+
+if("IntersectionObserver" in window){
+  const sidebarLinks = [...document.querySelectorAll(".sidebar a.nav-item")];
+  const observedSections = sidebarLinks.map(link => document.querySelector(link.getAttribute("href"))).filter(Boolean);
+  const sectionObserver = new IntersectionObserver(entries => {
+    const visible = entries.filter(entry => entry.isIntersecting)
+      .sort((a, b) => Math.abs(a.boundingClientRect.top) - Math.abs(b.boundingClientRect.top))[0];
+    if(!visible) return;
+    for(const link of sidebarLinks){
+      const active = link.getAttribute("href") === `#${visible.target.id}`;
+      link.classList.toggle("active", active);
+      if(active) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }, {rootMargin:"-14% 0px -70% 0px", threshold:[0, 0.1, 0.25]});
+  observedSections.forEach(section => sectionObserver.observe(section));
+}
 
 applyTheme(document.documentElement.dataset.theme, false);
 refreshPresetOptions();

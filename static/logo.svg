@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Axelrod drilling mark</title>
+  <defs>
+    <linearGradient id="steel" x1="24" y1="20" x2="103" y2="98" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#72e2d1"/>
+      <stop offset="1" stop-color="#087f72"/>
+    </linearGradient>
+    <linearGradient id="formation" x1="30" y1="102" x2="99" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d6a45c"/>
+      <stop offset="1" stop-color="#eecb8b"/>
+    </linearGradient>
+  </defs>
+  <path d="M25 89 64 19l39 70" fill="none" stroke="url(#steel)" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+  <path d="M43 64h42" stroke="url(#steel)" stroke-linecap="round" stroke-width="8"/>
+  <path d="M64 35v60" stroke="#e8bc74" stroke-linecap="round" stroke-width="3"/>
+  <path d="m58 87 6 10 6-10" fill="none" stroke="#e8bc74" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+  <path d="M24 101h80M33 109h62M43 117h42" fill="none" stroke="url(#formation)" stroke-linecap="round" stroke-width="3"/>
+</svg>
