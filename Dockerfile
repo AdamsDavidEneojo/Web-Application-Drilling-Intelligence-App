@@ -8,6 +8,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application
 COPY main.py config.py schemas.py logger.py model_loader.py predict_service.py ./
+COPY production_service.py train_production_model.py ./
+COPY data ./data
+RUN python train_production_model.py
 COPY static ./static
 COPY copilot_retrieval.py ./
 COPY knowledge ./knowledge

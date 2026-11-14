@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Production Estimator | Axelrod</title>
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("axelrod-theme")==="dark"?"dark":"light"}catch{document.documentElement.dataset.theme="light"}</script>
+<style>
+:root{color-scheme:light;--page:#f3f7f6;--surface:#fff;--surface2:#f6faf9;--line:#dfe9e7;--ink:#142a30;--muted:#687d82;--accent:#087f72;--soft:rgba(8,127,114,.08);--shadow:0 14px 40px rgba(37,72,72,.07)}
+:root[data-theme="dark"]{color-scheme:dark;--page:#08151b;--surface:#10232b;--surface2:#162e37;--line:rgba(159,192,197,.14);--ink:#edf5f4;--muted:#9aafb2;--accent:#65ddc8;--soft:rgba(101,221,200,.09);--shadow:0 14px 40px rgba(0,0,0,.2)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 82% 0%,var(--soft),transparent 36rem),var(--page)}button,input,select{font:inherit}.shell{width:min(1060px,calc(100% - 36px));margin:auto;padding:26px 0 54px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:36px}.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.03em}.brand img{width:43px}.brand small{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:0}.actions{display:flex;gap:8px}.btn{min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:white}:root[data-theme="dark"] .btn.primary{color:#06201b}.btn:disabled{opacity:.55;cursor:wait}.eyebrow{font-size:10px;letter-spacing:.14em;font-weight:800;color:var(--accent)}h1{font-size:clamp(29px,5vw,44px);letter-spacing:-.05em;line-height:1.08;margin:10px 0}.intro{max-width:750px;color:var(--muted);line-height:1.65;font-size:14px}.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-top:18px}.dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}.status.error{color:#bd4b4b}.status.error .dot{background:#d9534f}.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(270px,.75fr);gap:17px;margin-top:20px}.panel{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:var(--shadow)}h2{font-size:16px;margin:0 0 6px;letter-spacing:-.02em}.sub{margin:0 0 18px;color:var(--muted);font-size:12px;line-height:1.55}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:11px;font-weight:750;margin-bottom:6px}.field input,.field select{width:100%;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--ink);outline:0}.field input:focus,.field select:focus{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 25%,transparent)}.full{grid-column:1/-1}.hint{color:var(--muted);font-size:10px;line-height:1.5;margin:5px 0 0}.form-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:17px}.outputs{display:grid;gap:9px}.metric{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}.metric-label{font-size:11px;font-weight:750;color:var(--muted)}.metric-value{font-size:22px;font-weight:800;letter-spacing:-.04em;margin-top:4px;font-variant-numeric:tabular-nums}.result-meta{margin-top:12px;color:var(--muted);font-size:11px;line-height:1.6}.empty{padding:15px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:12px;line-height:1.6}.metrics{display:grid;gap:6px;margin-top:14px}.metric-line{display:flex;justify-content:space-between;gap:10px;font-size:11px}.metric-line span{color:var(--muted)}.notice{margin-top:17px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--muted);font-size:11px;line-height:1.6}.notice strong{color:var(--ink)}.footer{margin-top:14px;color:var(--muted);font-size:10px;line-height:1.6}.footer a{color:var(--accent)}
+@media(max-width:720px){.shell{width:calc(100% - 24px);padding-top:17px}.top{align-items:flex-start;margin-bottom:28px}.actions{flex-direction:column;align-items:stretch}.actions .btn{min-height:34px;font-size:10px;padding:0 8px}.layout{grid-template-columns:1fr}.panel{padding:16px}.fields{gap:10px}}
+@media(max-width:430px){.fields{grid-template-columns:1fr}.full{grid-column:auto}.form-actions{flex-direction:column-reverse}.form-actions .btn{width:100%}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="top"><div class="brand"><img src="/static/logo.svg" alt=""><div>Axelrod<small>Production Intelligence</small></div></div><div class="actions"><button class="btn" id="themeToggle" type="button">Dark mode</button><a class="btn" href="/app">← ROP predictor</a></div></header>
+  <div class="eyebrow">VOLVE FIELD · MULTI-OUTPUT REGRESSION</div>
+  <h1>Oil, gas &amp; water estimator</h1>
+  <p class="intro">Estimate daily oil, gas, and water production from historical Volve well and operating data. Enter the measurements you have; blank measurements are filled with training-set medians.</p>
+  <div class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span>Loading production model…</span></div>
+  <div class="layout">
+    <form class="panel" id="form">
+      <h2>Well and operating conditions</h2><p class="sub">Choose a training well and date, then add measured conditions. Required input fields are marked.</p>
+      <div class="fields">
+        <div class="field"><label for="date">Production date *</label><input id="date" type="date" required></div>
+        <div class="field"><label for="well_code">Volve well code *</label><select id="well_code" required><option value="">Loading wells…</option></select></div>
+        <div class="field"><label for="ON_STREAM_HRS">On-stream hours</label><input id="ON_STREAM_HRS" type="number" step="any" placeholder="Median if blank"></div>
+        <div class="field"><label for="AVG_DOWNHOLE_PRESSURE">Avg. downhole pressure</label><input id="AVG_DOWNHOLE_PRESSURE" type="number" step="any" placeholder="Median if blank"></div>
+        <div class="field"><label for="AVG_DOWNHOLE_TEMPERATURE">Avg. downhole temperature</label><input id="AVG_DOWNHOLE_TEMPERATURE" type="number" step="any" placeholder="Median if blank"></div>
+        <div class="field"><label for="AVG_DP_TUBING">Avg. tubing pressure drop</label><input id="AVG_DP_TUBING" type="number" step="any" placeholder="Median if blank"></div>
+        <div class="field"><label for="AVG_ANNULUS_PRESS">Avg. annulus pressure</label><input id="AVG_ANNULUS_PRESS" type="number" step="any" placeholder="Median if blank"></div>
+        <div class="field"><label for="AVG_CHOKE_SIZE_P">Avg. choke size</label><input id="AVG_CHOKE_SIZE_P" type="number" step="any" placeholder="Median if blank"></div>
+        <div class="field"><label for="AVG_WHP_P">Avg. wellhead pressure</label><input id="AVG_WHP_P" type="number" step="any" placeholder="Median if blank"></div>
+        <div class="field"><label for="AVG_WHT_P">Avg. wellhead temperature</label><input id="AVG_WHT_P" type="number" step="any" placeholder="Median if blank"></div>
+        <div class="field"><label for="DP_CHOKE_SIZE">Choke pressure drop</label><input id="DP_CHOKE_SIZE" type="number" step="any" placeholder="Median if blank"></div>
+      </div>
+      <p class="hint" id="rangeHint">Loading the date range used in the source dataset…</p>
+      <div class="form-actions"><button class="btn" id="sample" type="button" disabled>Fill typical values</button><button class="btn primary" id="submit" type="submit" disabled>Estimate production →</button></div>
+    </form>
+    <section class="panel" aria-live="polite">
+      <h2>Estimated daily production</h2><p class="sub" id="resultSub">Your three estimates will appear here.</p>
+      <div id="empty" class="empty">Enter a date and well code to get started.</div>
+      <div id="outputs" class="outputs" hidden>
+        <div class="metric"><div class="metric-label">Oil · BORE_OIL_VOL</div><div class="metric-value" id="oil">—</div></div>
+        <div class="metric"><div class="metric-label">Gas · BORE_GAS_VOL</div><div class="metric-value" id="gas">—</div></div>
+        <div class="metric"><div class="metric-label">Water · BORE_WAT_VOL</div><div class="metric-value" id="water">—</div></div>
+        <div class="result-meta" id="unitsNote"></div>
+      </div>
+      <div class="metrics" id="quality" hidden></div>
+    </section>
+  </div>
+  <div class="notice"><strong>Historical estimate only.</strong> This model is trained on historical Volve production records and does not forecast beyond the dates in that dataset. The notebook does not specify measurement units. Do not use estimates for operational, commercial, or safety decisions.</div>
+  <p class="footer">Dataset: Equinor Volve field open data, provided for research, study, and development. <a href="https://www.equinor.com/energy/volve-data-sharing" target="_blank" rel="noopener">Source and data terms</a>. Estimates use only rows with observed oil, gas, and water targets; validation is chronological.</p>
+</main>
+<script>
+const $=selector=>document.querySelector(selector), statusBox=$("#status"), form=$("#form"), submit=$("#submit");
+let modelInfo=null;
+function setStatus(message,error=false){statusBox.classList.toggle("error",error);statusBox.lastElementChild.textContent=message}
+function applyTheme(theme){const dark=theme==="dark";document.documentElement.dataset.theme=dark?"dark":"light";$("#themeToggle").textContent=dark?"Light mode":"Dark mode";try{localStorage.setItem("axelrod-theme",dark?"dark":"light")}catch{}}
+$("#themeToggle").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme!=="dark"?"dark":"light"));
+function formatNumber(value){return Number(value).toLocaleString(undefined,{maximumFractionDigits:2})}
+async function loadStatus(){
+  try{
+    const response=await fetch("/api/production/status",{cache:"no-store"}),info=await response.json();
+    if(!response.ok||info.status!=="ready")throw new Error(info.message||"Production model is unavailable");
+    modelInfo=info;setStatus(`Model ready · ${info.rows_used.toLocaleString()} observed production records`);
+    const selector=$("#well_code");selector.replaceChildren();
+    for(const code of info.well_codes){const option=document.createElement("option");option.value=String(code);option.textContent=`Well ${code}`;selector.appendChild(option)}
+    $("#date").min=info.date_min;$("#date").max=info.date_max;$("#date").value=info.date_max;
+    $("#rangeHint").textContent=`Model data covers ${info.date_min} to ${info.date_max}. Blank measurements use the training median.`;
+    $("#sample").disabled=false;submit.disabled=false;
+    const labels=[["BORE_OIL_VOL","Oil"],["BORE_GAS_VOL","Gas"],["BORE_WAT_VOL","Water"]];
+    const quality=$("#quality");quality.replaceChildren();
+    for(const [key,label] of labels){const metric=info.metrics[key];const line=document.createElement("div");line.className="metric-line";const name=document.createElement("span");name.textContent=`${label} holdout R²`;const value=document.createElement("strong");value.textContent=Number(metric.r2).toFixed(3);line.append(name,value);quality.appendChild(line)}
+    const note=document.createElement("p");note.className="hint";note.textContent=`Chronological holdout: ${info.holdout_rows.toLocaleString()} records. These scores describe a historical split, not future performance.`;quality.appendChild(note);quality.hidden=false;
+  }catch(error){setStatus(error.message,true)}
+}
+$("#sample").addEventListener("click",()=>{if(!modelInfo)return;for(const [field,value] of Object.entries(modelInfo.medians)){const input=document.getElementById(field);if(input)input.value=Number(value).toPrecision(5)}$("#date").value=modelInfo.date_max;setStatus("Filled typical values from the training data")});
+form.addEventListener("submit",async event=>{
+  event.preventDefault();if(!modelInfo)return;submit.disabled=true;submit.textContent="Estimating…";setStatus("Calculating estimates…");
+  const body={date:$("#date").value,well_code:Number($("#well_code").value)};
+  for(const field of ["ON_STREAM_HRS","AVG_DOWNHOLE_PRESSURE","AVG_DOWNHOLE_TEMPERATURE","AVG_DP_TUBING","AVG_ANNULUS_PRESS","AVG_CHOKE_SIZE_P","AVG_WHP_P","AVG_WHT_P","DP_CHOKE_SIZE"]){const value=$("#"+field).value;body[field]=value===""?null:Number(value)}
+  try{
+    const response=await fetch("/api/production/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),data=await response.json();
+    if(!response.ok)throw new Error(data.detail||"Could not calculate production estimates");
+    $("#oil").textContent=formatNumber(data.predictions.BORE_OIL_VOL);$("#gas").textContent=formatNumber(data.predictions.BORE_GAS_VOL);$("#water").textContent=formatNumber(data.predictions.BORE_WAT_VOL);
+    $("#unitsNote").textContent=data.units_note;$("#resultSub").textContent=`Well ${data.well_code} · ${data.date}`;$("#empty").hidden=true;$("#outputs").hidden=false;setStatus("Estimates ready");
+  }catch(error){setStatus(error.message,true)}finally{submit.disabled=false;submit.textContent="Estimate production →"}
+});
+applyTheme(document.documentElement.dataset.theme);loadStatus();
+</script>
+</body>
+</html>

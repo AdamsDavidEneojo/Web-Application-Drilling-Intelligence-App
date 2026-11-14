@@ -413,6 +413,12 @@ To enable generated answers, set `OPENAI_API_KEY` in the environment and optiona
 
 This is an educational feature; do not use it for operational drilling or safety decisions.
 
+## Volve production estimator
+
+The app includes a second predictor at `/production` for daily oil, gas, and water production estimates using the Equinor Volve workbook. It has a dedicated API at `GET /api/production/status` and `POST /api/production/predict`. The Docker image trains the multi-output random-forest model during its build from `data/Volve production data.xlsx`; blank input measurements use medians learned by the training pipeline.
+
+Training excludes rows without observed values for all three production targets and reports a chronological final-20% holdout. The interface is explicit that it estimates historical observations only: it does not extrapolate outside the dataset's date range, the source notebook does not document units, and the displayed holdout scores do not guarantee future performance. Source data attribution and terms are documented in `data/README.md` and on [Equinor's Volve data-sharing page](https://www.equinor.com/energy/volve-data-sharing).
+
 ### Measure retrieval quality
 
 Before changing the retriever, run the offline evaluation set:

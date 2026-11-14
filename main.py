@@ -27,9 +27,10 @@ from config import (
     MAX_HISTORY_SIZE,
     STATIC_DIR,
 )
-from schemas import ROPInput, ROPOutput, HealthCheck, ModelInfo, APIInfo
+from schemas import ROPInput, ROPOutput, ProductionInput, HealthCheck, ModelInfo, APIInfo
 from model_loader import load_models, is_model_ready, has_model_load_failed
 from predict_service import predict
+from production_service import load_production_model, get_status as production_status, predict_production
 from logger import setup_logger
 from pydantic import BaseModel, Field
 from copilot_retrieval import KnowledgeBase
@@ -60,6 +61,14 @@ async def lifespan(app: FastAPI):
     )
     model_thread.start()
     logger.info("Model loader thread started")
+
+    production_thread = threading.Thread(
+        target=load_production_model,
+        daemon=True,
+        name="ProductionModelLoader",
+    )
+    production_thread.start()
+    logger.info("Production model loader thread started")
 
     yield
 
@@ -128,6 +137,12 @@ def results_ui():
     return page_response(str(STATIC_DIR / "results.html"))
 
 
+@app.get("/production", include_in_schema=False)
+def production_ui():
+    """Serve the Volve oil, gas, and water production estimator."""
+    return page_response(str(STATIC_DIR / "production.html"))
+
+
 # =========================
 # HEALTH & INFO ENDPOINTS
 # =========================
@@ -176,6 +191,8 @@ def api_info() -> APIInfo:
             "/model-info",
             "/predict",
             "/predict/batch",
+            "/api/production/status",
+            "/api/production/predict",
             "/history",
             "/history.csv",
             "/copilot/ask",
@@ -186,6 +203,34 @@ def api_info() -> APIInfo:
 # =========================
 # PREDICTION ENDPOINT
 # =========================
+@app.get("/api/production/status", tags=["Production"])
+def production_model_status() -> dict:
+    return production_status()
+
+
+@app.post("/api/production/predict", tags=["Production"])
+def predict_volve_production(data: ProductionInput) -> dict:
+    status = production_status()
+    if status["status"] != "ready":
+        raise HTTPException(status_code=503, detail="The production model is loading or unavailable.")
+    if data.well_code not in status["well_codes"]:
+        raise HTTPException(status_code=422, detail="Choose a well code included in the Volve training data.")
+    try:
+        return {
+            "predictions": predict_production(data.model_dump()),
+            "well_code": data.well_code,
+            "date": data.date.isoformat(),
+            "units_note": "The source notebook does not document production or sensor units; values are in the workbook's original units.",
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Volve production prediction failed")
+        raise HTTPException(status_code=500, detail="Production prediction failed.") from exc
+
+
 @app.post("/predict", response_model=ROPOutput, tags=["Prediction"])
 def predict_rop(data: ROPInput) -> ROPOutput:
     """

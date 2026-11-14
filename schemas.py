@@ -1,5 +1,7 @@
 """Data validation schemas using Pydantic."""
 import math
+from datetime import date
+from typing import Optional
 
 from pydantic import BaseModel, Field, validator
 
@@ -39,6 +41,26 @@ class ROPInput(BaseModel):
             raise ValueError("Input values must be within the supported range")
         return v
 
+
+class ProductionInput(BaseModel):
+    """Volve daily production model features; blank measurements use training medians."""
+    date: date
+    well_code: int
+    ON_STREAM_HRS: Optional[float] = None
+    AVG_DOWNHOLE_PRESSURE: Optional[float] = None
+    AVG_DOWNHOLE_TEMPERATURE: Optional[float] = None
+    AVG_DP_TUBING: Optional[float] = None
+    AVG_ANNULUS_PRESS: Optional[float] = None
+    AVG_CHOKE_SIZE_P: Optional[float] = None
+    AVG_WHP_P: Optional[float] = None
+    AVG_WHT_P: Optional[float] = None
+    DP_CHOKE_SIZE: Optional[float] = None
+
+    @validator("ON_STREAM_HRS", "AVG_DOWNHOLE_PRESSURE", "AVG_DOWNHOLE_TEMPERATURE", "AVG_DP_TUBING", "AVG_ANNULUS_PRESS", "AVG_CHOKE_SIZE_P", "AVG_WHP_P", "AVG_WHT_P", "DP_CHOKE_SIZE")
+    def validate_finite_measurements(cls, value):
+        if value is not None and not math.isfinite(value):
+            raise ValueError("Measurements must be finite numbers")
+        return value
 
 class ROPOutput(BaseModel):
     """Rate of penetration prediction outputs."""
