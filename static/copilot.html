@@ -19,6 +19,7 @@ h1{margin:8px 0;font-size:clamp(30px,5vw,46px);letter-spacing:-.05em;line-height
 .note{margin:12px 2px 0;color:var(--muted);font-size:11px;line-height:1.55}.result[hidden],.history[hidden]{display:none}.result{margin-top:18px}.result-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.result-head h2{margin:0;font-size:18px;letter-spacing:-.02em}.badge{padding:6px 9px;border:1px solid var(--line);border-radius:99px;color:var(--accent);background:var(--accent-soft);font-size:10px;font-weight:800}.answer{margin-top:16px;white-space:pre-wrap;line-height:1.75;font-size:14px}.sources-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 9px}.sources-head h3,.history h3{margin:0;font-size:13px}.sources-head span{color:var(--muted);font-size:10px}.sources{display:grid;grid-template-columns:1fr 1fr;gap:9px}.source{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.source-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.source-title{font-size:11px;font-weight:750}.score{color:var(--accent);font-size:10px;font-variant-numeric:tabular-nums}.score-track{height:4px;margin-top:8px;border-radius:9px;background:var(--line);overflow:hidden}.score-fill{height:100%;border-radius:9px;background:var(--accent)}.source p{margin:9px 0 0;color:var(--muted);font-size:12px;line-height:1.55}.history{margin-top:18px}.history h3{margin-bottom:9px}.exchange{padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface);margin-top:8px}.exchange .question{font-size:12px;font-weight:750}.exchange .response{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.55;white-space:pre-wrap}.warning{margin:18px 2px 0;color:var(--muted);font-size:11px;line-height:1.6}.warning strong{color:var(--ink)}
 @media(max-width:640px){.shell{width:min(100% - 24px,980px);padding-top:17px}.top{align-items:flex-start;margin-bottom:27px}.brand img{width:38px;height:38px}.top-actions{flex-direction:column-reverse;align-items:flex-end;gap:6px}.top-actions .btn{min-height:34px;padding:0 9px;font-size:10px}.panel{padding:16px;border-radius:14px}.controls{align-items:stretch;flex-direction:column}.submit-row{justify-content:space-between}.sources{grid-template-columns:1fr}.label-row{align-items:flex-start;flex-direction:column;gap:5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+ .result-tools{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.tool-btn{min-height:34px;padding:0 10px;font-size:11px}.saved-library{margin-top:18px}.saved-library h3{margin:0;font-size:14px}.saved-list{display:grid;gap:8px;margin-top:10px}.saved-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}.saved-question{font-size:12px;font-weight:750;line-height:1.5}.saved-meta{margin-top:4px;color:var(--muted);font-size:10px}.saved-actions{display:flex;gap:6px;flex-shrink:0}.saved-actions .btn{min-height:30px;padding:0 9px;font-size:10px}
 </style>
 </head>
 <body>
@@ -51,10 +52,15 @@ h1{margin:8px 0;font-size:clamp(30px,5vw,46px);letter-spacing:-.05em;line-height
   </section>
 
   <section id="result" class="panel result" hidden aria-live="polite">
-    <div class="result-head"><h2>Answer</h2><span id="mode" class="badge"></span></div>
+    <div class="result-head"><h2>Answer</h2><div class="result-tools"><span id="mode" class="badge"></span><button id="copyAnswer" class="btn tool-btn" type="button">Copy</button><button id="saveAnswer" class="btn tool-btn" type="button">☆ Save answer</button></div></div>
     <div id="answer" class="answer"></div>
     <div class="sources-head"><h3>Retrieved references</h3><span id="sourceCount"></span></div>
     <div id="sources" class="sources"></div>
+  </section>
+
+  <section id="savedLibrary" class="saved-library" hidden aria-labelledby="savedTitle">
+    <div class="label-row"><h3 id="savedTitle">Saved answers</h3><button class="btn" id="clearSaved" type="button">Clear saved</button></div>
+    <div id="savedItems" class="saved-list"></div>
   </section>
 
   <section id="history" class="history" hidden>
@@ -71,6 +77,30 @@ const button = $("#submit");
 const status = $("#status");
 const result = $("#result");
 const exchangeHistory = [];
+const SAVED_KEY = "axelrod-copilot-saved-v1";
+let currentAnswer = null;
+
+function readSaved(){
+  try{const value=JSON.parse(localStorage.getItem(SAVED_KEY)||"[]");return Array.isArray(value)?value.filter(item=>item&&typeof item.question==="string"&&typeof item.answer==="string"):[]}catch{return []}
+}
+
+function renderSaved(){
+  const items=readSaved(), section=$("#savedLibrary"), box=$("#savedItems"); box.replaceChildren(); section.hidden=items.length===0;
+  for(const [index,item] of items.entries()){
+    const row=document.createElement("article");row.className="saved-item";
+    const details=document.createElement("div"),question=document.createElement("div"),meta=document.createElement("div");
+    question.className="saved-question";question.textContent=item.question;meta.className="saved-meta";
+    meta.textContent=`${(item.sources||[]).length} source${(item.sources||[]).length===1?"":"s"} · ${new Date(item.savedAt).toLocaleDateString()}`;details.append(question,meta);
+    const actions=document.createElement("div");actions.className="saved-actions";
+    const view=document.createElement("button");view.type="button";view.className="btn";view.textContent="View";
+    view.addEventListener("click",()=>{currentAnswer=item;$("#answer").textContent=item.answer;$("#mode").textContent=item.mode==="rag"?"Grounded AI answer":"Local references";renderSources(item.sources||[]);result.hidden=false;result.scrollIntoView({behavior:"smooth",block:"start"})});
+    const remove=document.createElement("button");remove.type="button";remove.className="btn";remove.textContent="Remove";remove.setAttribute("aria-label",`Remove saved answer: ${item.question}`);
+    remove.addEventListener("click",()=>{const updated=readSaved();updated.splice(index,1);localStorage.setItem(SAVED_KEY,JSON.stringify(updated));renderSaved()});
+    actions.append(view,remove);row.append(details,actions);box.appendChild(row);
+  }
+}
+
+function answerMarkdown(item){const refs=(item.sources||[]).map(source=>`### ${source.name} · ${source.section}\n\n${source.excerpt}`).join("\n\n");return `# ${item.question}\n\n${item.answer}${refs?`\n\n## Retrieved references\n\n${refs}`:""}\n`}
 
 function setStatus(message, isError=false){
   status.classList.toggle("error", isError);
@@ -170,6 +200,10 @@ $("#clearHistory").addEventListener("click", () => {
   $("#history").hidden = true;
 });
 
+$("#copyAnswer").addEventListener("click",async()=>{if(!currentAnswer)return;try{await navigator.clipboard.writeText(answerMarkdown(currentAnswer));$("#copyAnswer").textContent="Copied";window.setTimeout(()=>$("#copyAnswer").textContent="Copy",1600)}catch{setStatus("Clipboard access was unavailable",true)}});
+$("#saveAnswer").addEventListener("click",()=>{if(!currentAnswer)return;try{const items=readSaved(),existing=items.findIndex(item=>item.question===currentAnswer.question);if(existing>=0)items.splice(existing,1);items.unshift({...currentAnswer,savedAt:new Date().toISOString()});localStorage.setItem(SAVED_KEY,JSON.stringify(items.slice(0,30)));renderSaved();$("#saveAnswer").textContent="✓ Saved";window.setTimeout(()=>$("#saveAnswer").textContent="☆ Save answer",1600)}catch{setStatus("This browser could not save the answer",true)}});
+$("#clearSaved").addEventListener("click",()=>{localStorage.removeItem(SAVED_KEY);renderSaved()});
+
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const question = $("#question").value.trim();
@@ -188,6 +222,7 @@ form.addEventListener("submit", async event => {
     });
     const data = await response.json().catch(() => ({detail:"The service returned an unreadable response."}));
     if(!response.ok) throw new Error(data.detail || "The Copilot request failed.");
+    currentAnswer = {question,answer:data.answer,sources:data.sources||[],mode:data.mode};
     $("#answer").textContent = data.answer;
     $("#mode").textContent = data.mode === "rag" ? "Grounded AI answer" : "Local references";
     renderSources(data.sources || []);
@@ -204,6 +239,7 @@ form.addEventListener("submit", async event => {
 });
 
 applyTheme(document.documentElement.dataset.theme);
+renderSaved();
 </script>
 </body>
 </html>
