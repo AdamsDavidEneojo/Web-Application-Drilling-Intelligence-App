@@ -89,7 +89,7 @@ async function loadStatus(){
     const quality=$("#quality");quality.replaceChildren();
     for(const [key,label] of labels){const metric=info.metrics[key];const line=document.createElement("div");line.className="metric-line";const name=document.createElement("span");name.textContent=`${label} holdout R²`;const value=document.createElement("strong");value.textContent=Number(metric.r2).toFixed(3);line.append(name,value);quality.appendChild(line)}
     const note=document.createElement("p");note.className="hint";note.textContent=`Chronological holdout: ${info.holdout_rows.toLocaleString()} records. These scores describe a historical split, not future performance.`;quality.appendChild(note);quality.hidden=false;
-  }catch(error){setStatus(`${error.message}. The model is trained from data/Volve production data.xlsx on first local startup or during the Docker build; the notebook alone is not enough.`,true)}
+  }catch(error){setStatus(`${error.message}. Build the model from data/Volve production data.xlsx before startup; Render does this in its build step.`,true)}
 }
 $("#well_code").addEventListener("change",()=>updateCoverageHints(true));
 $("#form").addEventListener("input",event=>{if(event.target.matches("input[type=number]"))updateCoverageHints()});

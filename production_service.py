@@ -11,7 +11,6 @@ import numpy as np
 import pandas as pd
 
 from logger import setup_logger
-from train_production_model import train_model
 
 logger = setup_logger(__name__)
 ROOT = Path(__file__).resolve().parent
@@ -28,8 +27,9 @@ def load_production_model() -> None:
         try:
             logger.info("Loading Volve production model from %s", ARTIFACT_PATH)
             if not ARTIFACT_PATH.is_file():
-                logger.info("Production model artifact is missing; training from the bundled Volve workbook")
-                train_model(ARTIFACT_PATH)
+                raise FileNotFoundError(
+                    f"{ARTIFACT_PATH} is missing. Build the model with train_production_model.py before startup."
+                )
             loaded = joblib.load(ARTIFACT_PATH)
             if not isinstance(loaded, dict) or not loaded.get("pipeline"):
                 raise ValueError("Production model artifact has an invalid format")
@@ -39,7 +39,7 @@ def load_production_model() -> None:
             logger.info("Volve production model ready (%s training rows)", loaded.get("rows_used"))
         except Exception as exc:
             _artifact = None
-            _load_error = type(exc).__name__
+            _load_error = str(exc) or type(exc).__name__
             _ready.clear()
             logger.exception("Could not load Volve production model")
 
