@@ -1133,6 +1133,7 @@ function parseCSV(text){
   let row = [];
   let cell = "";
   let quoted = false;
+  let closedQuote = false;
   for(let i = 0; i < text.length; i++){
     const char = text[i];
     if(quoted){
@@ -1141,8 +1142,23 @@ function parseCSV(text){
         i++;
       }else if(char === '"'){
         quoted = false;
+        closedQuote = true;
       }else if(char !== "\r"){
         cell += char;
+      }
+    }else if(closedQuote){
+      if(char === ","){
+        row.push(cell);
+        cell = "";
+        closedQuote = false;
+      }else if(char === "\n"){
+        row.push(cell);
+        if(row.some(value => value.trim() !== "")) rows.push(row);
+        row = [];
+        cell = "";
+        closedQuote = false;
+      }else if(char !== "\r"){
+        throw new Error("The CSV has unexpected text after a quoted field.");
       }
     }else if(char === '"' && cell === ""){
       quoted = true;
@@ -1155,6 +1171,7 @@ function parseCSV(text){
       row = [];
       cell = "";
     }else if(char !== "\r"){
+      if(char === '"') throw new Error("The CSV has a quote inside an unquoted field.");
       cell += char;
     }
   }
@@ -1188,6 +1205,8 @@ function parseBatchFile(text){
   const rows = parseCSV(text.replace(/^\uFEFF/, ""));
   if(rows.length < 2) throw new Error("Add at least one prediction row below the header.");
   const headers = rows[0].map(value => value.trim().toLowerCase());
+  const duplicates = fields.filter(field => headers.filter(header => header === field).length > 1);
+  if(duplicates.length) throw new Error(`Duplicate required columns: ${duplicates.join(", ")}. Keep one column for each signal.`);
   const positions = Object.fromEntries(fields.map(field => [field, headers.indexOf(field)]));
   const missing = fields.filter(field => positions[field] < 0);
   if(missing.length) throw new Error(`Missing required columns: ${missing.join(", ")}.`);
@@ -1481,4 +1500,5 @@ setInterval(refreshStatus, 5000);
 </script>
 </body>
 </html>
+
 

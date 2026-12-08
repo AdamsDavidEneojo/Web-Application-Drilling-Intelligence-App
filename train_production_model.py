@@ -32,7 +32,7 @@ FEATURES = [
 TARGETS = ["BORE_OIL_VOL", "BORE_GAS_VOL", "BORE_WAT_VOL"]
 
 
-def main() -> None:
+def train_model(output_path: Path = OUTPUT_PATH) -> dict:
     if not DATA_PATH.is_file():
         raise FileNotFoundError(f"Required Volve data workbook is missing: {DATA_PATH}")
 
@@ -70,6 +70,21 @@ def main() -> None:
     final_pipeline.fit(observed[FEATURES], observed[TARGETS])
     medians = observed[FEATURES].median().to_dict()
     well_codes = sorted(int(code) for code in observed["NPD_WELL_BORE_CODE"].dropna().unique())
+    well_date_ranges = {}
+    for code, well_rows in observed.groupby("NPD_WELL_BORE_CODE"):
+        well_date_ranges[str(int(code))] = {
+            "min": str(pd.to_datetime(well_rows["DATEPRD"].min()).date()),
+            "max": str(pd.to_datetime(well_rows["DATEPRD"].max()).date()),
+            "rows": int(len(well_rows)),
+        }
+    feature_ranges = {
+        feature: {
+            "min": float(observed[feature].min()),
+            "max": float(observed[feature].max()),
+        }
+        for feature in FEATURES if feature not in {"DATEPRD", "NPD_WELL_BORE_CODE"}
+        and observed[feature].notna().any()
+    }
     metrics = {
         target: {
             "mae": round(float(mean_absolute_error(holdout[target], predictions[:, idx])), 4),
@@ -84,16 +99,24 @@ def main() -> None:
         "metrics": metrics,
         "medians": {key: float(value) for key, value in medians.items()},
         "well_codes": well_codes,
+        "well_date_ranges": well_date_ranges,
+        "feature_ranges": feature_ranges,
         "rows_used": int(len(observed)),
         "holdout_rows": int(len(holdout)),
         "date_min": str(pd.to_datetime(observed["DATEPRD"].min()).date()),
         "date_max": str(pd.to_datetime(observed["DATEPRD"].max()).date()),
         "validation": "chronological final 20% of records; targets observed only",
     }
-    joblib.dump(artifact, OUTPUT_PATH, compress=3)
+    joblib.dump(artifact, output_path, compress=3)
     print(json.dumps({key: value for key, value in artifact.items() if key not in {"pipeline", "medians"}}, indent=2))
-    print(f"Saved trained production model to {OUTPUT_PATH}")
+    print(f"Saved trained production model to {output_path}")
+    return artifact
+
+
+def main() -> None:
+    train_model()
 
 
 if __name__ == "__main__":
     main()
+

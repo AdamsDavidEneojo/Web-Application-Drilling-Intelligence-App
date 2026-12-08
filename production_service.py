@@ -4,15 +4,18 @@ from __future__ import annotations
 import os
 import threading
 from datetime import date
+from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
 
 from logger import setup_logger
+from train_production_model import train_model
 
 logger = setup_logger(__name__)
-ARTIFACT_PATH = os.getenv("PRODUCTION_MODEL_PATH", "production_model.joblib")
+ROOT = Path(__file__).resolve().parent
+ARTIFACT_PATH = Path(os.getenv("PRODUCTION_MODEL_PATH", str(ROOT / "production_model.joblib")))
 _lock = threading.Lock()
 _ready = threading.Event()
 _artifact: dict | None = None
@@ -24,6 +27,9 @@ def load_production_model() -> None:
     with _lock:
         try:
             logger.info("Loading Volve production model from %s", ARTIFACT_PATH)
+            if not ARTIFACT_PATH.is_file():
+                logger.info("Production model artifact is missing; training from the bundled Volve workbook")
+                train_model(ARTIFACT_PATH)
             loaded = joblib.load(ARTIFACT_PATH)
             if not isinstance(loaded, dict) or not loaded.get("pipeline"):
                 raise ValueError("Production model artifact has an invalid format")
@@ -47,6 +53,8 @@ def get_status() -> dict:
         "features": artifact["features"],
         "targets": artifact["targets"],
         "well_codes": artifact["well_codes"],
+        "well_date_ranges": artifact.get("well_date_ranges", {}),
+        "feature_ranges": artifact.get("feature_ranges", {}),
         "medians": artifact["medians"],
         "rows_used": artifact["rows_used"],
         "holdout_rows": artifact["holdout_rows"],
@@ -60,8 +68,11 @@ def get_status() -> dict:
 def predict_production(values: dict) -> dict:
     if not _ready.is_set() or _artifact is None:
         raise RuntimeError("The production model is still loading or unavailable")
-    if not date.fromisoformat(_artifact["date_min"]) <= values["date"] <= date.fromisoformat(_artifact["date_max"]):
-        raise ValueError(f"Choose a date from {_artifact['date_min']} to {_artifact['date_max']}; the model has no training data outside that period.")
+    well_range = _artifact.get("well_date_ranges", {}).get(str(values["well_code"]))
+    date_min = well_range["min"] if well_range else _artifact["date_min"]
+    date_max = well_range["max"] if well_range else _artifact["date_max"]
+    if not date.fromisoformat(date_min) <= values["date"] <= date.fromisoformat(date_max):
+        raise ValueError(f"For well {values['well_code']}, choose a date from {date_min} to {date_max}; the model has no observed records outside that period.")
 
     row = dict(values)
     row["DATEPRD"] = int(np.datetime64(values["date"], "ns").astype("int64"))
@@ -72,3 +83,4 @@ def predict_production(values: dict) -> dict:
     matrix = pd.DataFrame([[row.get(name) for name in features]], columns=features, dtype=float)
     prediction = _artifact["pipeline"].predict(matrix)[0]
     return {target: max(0.0, float(value)) for target, value in zip(_artifact["targets"], prediction)}
+

@@ -18,7 +18,7 @@
   <header class="top"><div class="brand"><img src="/static/logo.svg" alt=""><div>Axelrod<small>Production Intelligence</small></div></div><div class="actions"><button class="btn" id="themeToggle" type="button">Dark mode</button><a class="btn" href="/app">← ROP predictor</a></div></header>
   <div class="eyebrow">VOLVE FIELD · MULTI-OUTPUT REGRESSION</div>
   <h1>Oil, gas &amp; water estimator</h1>
-  <p class="intro">Estimate daily oil, gas, and water production from historical Volve well and operating data. Enter the measurements you have; blank measurements are filled with training-set medians.</p>
+  <p class="intro">Estimate daily oil, gas, and water production from historical Volve records. Choose a well and a date within its observed history, then enter the operating measurements you have. Blank measurements use training-set medians.</p>
   <div class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span>Loading production model…</span></div>
   <div class="layout">
     <form class="panel" id="form">
@@ -36,7 +36,8 @@
         <div class="field"><label for="AVG_WHT_P">Avg. wellhead temperature</label><input id="AVG_WHT_P" type="number" step="any" placeholder="Median if blank"></div>
         <div class="field"><label for="DP_CHOKE_SIZE">Choke pressure drop</label><input id="DP_CHOKE_SIZE" type="number" step="any" placeholder="Median if blank"></div>
       </div>
-      <p class="hint" id="rangeHint">Loading the date range used in the source dataset…</p>
+      <p class="hint" id="rangeHint" aria-live="polite">Loading the date range used in the source dataset…</p>
+      <p class="hint" id="inputRangeHint" aria-live="polite">Operating measurements outside the training ranges may be less reliable.</p>
       <div class="form-actions"><button class="btn" id="sample" type="button" disabled>Fill typical values</button><button class="btn primary" id="submit" type="submit" disabled>Estimate production →</button></div>
     </form>
     <section class="panel" aria-live="polite">
@@ -58,6 +59,20 @@
 const $=selector=>document.querySelector(selector), statusBox=$("#status"), form=$("#form"), submit=$("#submit");
 let modelInfo=null;
 function setStatus(message,error=false){statusBox.classList.toggle("error",error);statusBox.lastElementChild.textContent=message}
+function selectedWellRange(){return modelInfo?.well_date_ranges?.[String($("#well_code").value)]||{min:modelInfo?.date_min,max:modelInfo?.date_max,rows:null}}
+function updateCoverageHints(resetDate=false){
+  if(!modelInfo)return;
+  const range=selectedWellRange(),dateInput=$("#date");
+  dateInput.min=range.min;dateInput.max=range.max;
+  if(resetDate||dateInput.value<range.min||dateInput.value>range.max)dateInput.value=range.max;
+  $("#rangeHint").textContent=`Well ${$("#well_code").value} records span ${range.min} to ${range.max}${range.rows?` · ${range.rows.toLocaleString()} records`:""}. Dates are limited to this observed period.`;
+  const outside=[];
+  for(const [field,bounds] of Object.entries(modelInfo.feature_ranges||{})){
+    const value=$("#"+field)?.value;
+    if(value!==""&&value!=null&&(Number(value)<bounds.min||Number(value)>bounds.max))outside.push(field);
+  }
+  $("#inputRangeHint").textContent=outside.length?`Outside observed training range: ${outside.join(", ")}. Estimates may be less reliable.`:"Operating measurements outside the training ranges may be less reliable.";
+}
 function applyTheme(theme){const dark=theme==="dark";document.documentElement.dataset.theme=dark?"dark":"light";$("#themeToggle").textContent=dark?"Light mode":"Dark mode";try{localStorage.setItem("axelrod-theme",dark?"dark":"light")}catch{}}
 $("#themeToggle").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme!=="dark"?"dark":"light"));
 function formatNumber(value){return Number(value).toLocaleString(undefined,{maximumFractionDigits:2})}
@@ -68,16 +83,17 @@ async function loadStatus(){
     modelInfo=info;setStatus(`Model ready · ${info.rows_used.toLocaleString()} observed production records`);
     const selector=$("#well_code");selector.replaceChildren();
     for(const code of info.well_codes){const option=document.createElement("option");option.value=String(code);option.textContent=`Well ${code}`;selector.appendChild(option)}
-    $("#date").min=info.date_min;$("#date").max=info.date_max;$("#date").value=info.date_max;
-    $("#rangeHint").textContent=`Model data covers ${info.date_min} to ${info.date_max}. Blank measurements use the training median.`;
+    updateCoverageHints(true);
     $("#sample").disabled=false;submit.disabled=false;
     const labels=[["BORE_OIL_VOL","Oil"],["BORE_GAS_VOL","Gas"],["BORE_WAT_VOL","Water"]];
     const quality=$("#quality");quality.replaceChildren();
     for(const [key,label] of labels){const metric=info.metrics[key];const line=document.createElement("div");line.className="metric-line";const name=document.createElement("span");name.textContent=`${label} holdout R²`;const value=document.createElement("strong");value.textContent=Number(metric.r2).toFixed(3);line.append(name,value);quality.appendChild(line)}
     const note=document.createElement("p");note.className="hint";note.textContent=`Chronological holdout: ${info.holdout_rows.toLocaleString()} records. These scores describe a historical split, not future performance.`;quality.appendChild(note);quality.hidden=false;
-  }catch(error){setStatus(error.message,true)}
+  }catch(error){setStatus(`${error.message}. The model is trained from data/Volve production data.xlsx on first local startup or during the Docker build; the notebook alone is not enough.`,true)}
 }
-$("#sample").addEventListener("click",()=>{if(!modelInfo)return;for(const [field,value] of Object.entries(modelInfo.medians)){const input=document.getElementById(field);if(input)input.value=Number(value).toPrecision(5)}$("#date").value=modelInfo.date_max;setStatus("Filled typical values from the training data")});
+$("#well_code").addEventListener("change",()=>updateCoverageHints(true));
+$("#form").addEventListener("input",event=>{if(event.target.matches("input[type=number]"))updateCoverageHints()});
+$("#sample").addEventListener("click",()=>{if(!modelInfo)return;for(const [field,value] of Object.entries(modelInfo.medians)){const input=document.getElementById(field);if(input)input.value=Number(value).toPrecision(5)}updateCoverageHints(true);setStatus("Filled typical values from the training data")});
 form.addEventListener("submit",async event=>{
   event.preventDefault();if(!modelInfo)return;submit.disabled=true;submit.textContent="Estimating…";setStatus("Calculating estimates…");
   const body={date:$("#date").value,well_code:Number($("#well_code").value)};
@@ -93,3 +109,4 @@ applyTheme(document.documentElement.dataset.theme);loadStatus();
 </script>
 </body>
 </html>
+
